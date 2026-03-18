@@ -1,0 +1,15 @@
+{
+	"folders": [
+		{
+			"name": "Visuals",
+			"path": "."
+		},
+		{
+			"name": "particles",
+			"path": "../.Trash/particles"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "Visuals"
+	}
+}

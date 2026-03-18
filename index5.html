@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Particles</title>
+  <style>
+    * { margin: 0; padding: 0; }
+    html, body { height: 100vh; overflow: hidden; }
+    canvas { position: fixed; top: 0; left: 0; outline: none; }
+  </style>
+</head>
+<body>
+  <canvas class="webgl"></canvas>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three'
+
+    // Canvas
+    const canvas = document.querySelector('canvas.webgl')
+
+    // Scene
+    const scene = new THREE.Scene()
+
+    // ── Circular particle sprite ───────────────────────────────────────────
+    const spriteCanvas = document.createElement('canvas')
+    spriteCanvas.width  = 64
+    spriteCanvas.height = 64
+    const spriteCtx = spriteCanvas.getContext('2d')
+    const gradient = spriteCtx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    gradient.addColorStop(0,   'rgba(255,255,255,1)')
+    gradient.addColorStop(0.4, 'rgba(255,255,255,0.8)')
+    gradient.addColorStop(1,   'rgba(255,255,255,0)')
+    spriteCtx.fillStyle = gradient
+    spriteCtx.beginPath()
+    spriteCtx.arc(32, 32, 32, 0, Math.PI * 2)
+    spriteCtx.fill()
+    const circleTexture = new THREE.CanvasTexture(spriteCanvas)
+
+    // ── Particles ──────────────────────────────────────────────────────────
+    const particlesGeometry = new THREE.BufferGeometry()
+    const particlesCnt = 5000
+    const posArray = new Float32Array(particlesCnt * 3)
+
+    for (let i = 0; i < particlesCnt * 3; i++) {
+      posArray[i] = (Math.random() - 0.5) * 5
+    }
+
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3))
+
+    const material = new THREE.PointsMaterial({
+      size:        0.015,
+      map:         circleTexture,
+      transparent: true,
+      alphaTest:   0.001,
+      blending:    THREE.AdditiveBlending,
+      depthWrite:  false
+    })
+
+    const particlesMesh = new THREE.Points(particlesGeometry, material)
+    scene.add(particlesMesh)
+
+    // Lights
+    const pointLight = new THREE.PointLight(0xffffff, 0.1)
+    pointLight.position.set(2, 3, 4)
+    scene.add(pointLight)
+
+    // Sizes
+    const sizes = { width: window.innerWidth, height: window.innerHeight }
+
+    window.addEventListener('resize', () => {
+      sizes.width  = window.innerWidth
+      sizes.height = window.innerHeight
+      camera.aspect = sizes.width / sizes.height
+      camera.updateProjectionMatrix()
+      renderer.setSize(sizes.width, sizes.height)
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    })
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
+    camera.position.set(0, 0, 2)
+    scene.add(camera)
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ canvas })
+    renderer.setSize(sizes.width, sizes.height)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setClearColor(new THREE.Color('#21282a'), 1)
+
+    // Mouse
+    let mouseX = 0
+    let mouseY = 0
+    document.addEventListener('mousemove', (event) => {
+      mouseX = event.clientX
+      mouseY = event.clientY
+    })
+
+    // Animate
+    const clock = new THREE.Clock()
+
+    const tick = () => {
+      const elapsedTime = clock.getElapsedTime()
+
+      particlesMesh.rotation.y = elapsedTime * 0.05
+
+      if (mouseX > 0) {
+        particlesMesh.rotation.x += (-mouseY * 0.0008 - particlesMesh.rotation.x) * 0.05
+        particlesMesh.rotation.y += ( mouseX * 0.0008 - particlesMesh.rotation.y) * 0.05
+      }
+
+      renderer.render(scene, camera)
+      window.requestAnimationFrame(tick)
+    }
+
+    tick()
+  </script>
+</body>
+</html>
